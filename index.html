@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <title>GameStock | Inventario</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23474ac4'/%3E%3Cpath d='M12 4 19 8v8l-7 4-7-4V8l7-4ZM5 8l7 4 7-4m-7 4v8' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container header-content">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21 7.7v8.6l-9 4.9-9-4.9V7.7L12 2.8ZM3 7.7l9 4.9 9-4.9M12 12.6v8.6M7.5 5.3l9 4.9"/></svg>
+        <span>GameStock</span>
+      </div>
+      <div class="header-actions">
+        <button id="open-trash" type="button" aria-label="Eliminados recientemente" title="Eliminados recientemente" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+        </button>
+        <button id="theme" type="button">Modo claro</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <div>
+        <h1>Inventario</h1>
+        <p id="save-status" class="save-status" role="status">Leyendo almacenamiento local…</p>
+      </div>
+      <button class="primary" id="open-registration" type="button" disabled>+ Registrar producto</button>
+    </div>
+
+    <div id="reset-recovery" class="reset-recovery" hidden>
+      <span>Hay un conteo disponible para recuperar.</span>
+      <button id="undo-reset" type="button">Deshacer</button>
+    </div>
+
+    <dl class="summary" aria-label="Totales del inventario">
+      <div><dt>Productos distintos</dt><dd id="distinct">0</dd></div>
+      <div><dt>Unidades contadas</dt><dd id="units">0</dd></div>
+    </dl>
+
+    <section aria-labelledby="products-title">
+      <div class="inventory-heading">
+        <h2 id="products-title">Productos</h2>
+        <label class="search">
+          <span class="sr-only">Buscar por nombre, categoría, plataforma o edición</span>
+          <input id="search" type="search" placeholder="Buscar productos">
+        </label>
+      </div>
+      <div id="empty" class="empty" hidden></div>
+      <ul id="products" class="products"></ul>
+    </section>
+
+    <footer class="inventory-footer">
+      <button id="reset" type="button" disabled>Reiniciar conteo</button>
+    </footer>
+  </main>
+
+  <dialog id="registration" aria-labelledby="registration-title">
+    <form id="register-form">
+      <h2 id="registration-title">Registrar producto</h2>
+      <label>Nombre del producto <input name="name" required autofocus></label>
+      <div class="form-row">
+        <label>Categoría <select name="category" required></select></label>
+        <label>Plataforma <select name="platform" required></select></label>
+      </div>
+      <label class="checkbox"><input name="isSpecialEdition" type="checkbox"> Edición especial</label>
+      <label id="variant-choice-field" hidden>Variante comercial <select name="variantChoice" disabled></select></label>
+      <label id="variant-field" hidden>Variante personalizada <input name="customVariant" disabled required></label>
+      <label id="edition-field" hidden>Nombre de la edición (opcional) <input name="editionName" disabled></label>
+      <label>Cantidad inicial <input name="quantity" inputmode="numeric" required value="1"></label>
+      <p class="error" data-error role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" data-close>Cancelar</button>
+        <button class="primary" type="submit">Registrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="trash" class="trash-dialog" aria-labelledby="trash-title" aria-describedby="trash-retention">
+    <div class="trash-content">
+      <div class="trash-heading">
+        <h2 id="trash-title">Eliminados recientemente</h2>
+        <button id="close-trash" type="button" autofocus>Volver al conteo</button>
+      </div>
+      <p id="trash-retention">Los registros se conservan durante siete días desde su eliminación.</p>
+      <p id="trash-count" role="status"></p>
+      <p id="trash-error" class="error" role="alert"></p>
+      <p id="trash-empty" class="empty" hidden>No hay registros en la papelera.</p>
+      <ul id="trash-list" class="trash-list"></ul>
+      <div class="dialog-actions">
+        <button id="empty-trash" type="button">Vaciar papelera</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="decision" aria-labelledby="decision-title" aria-describedby="decision-message">
+    <form id="decision-form">
+      <h2 id="decision-title"></h2>
+      <p id="decision-message"></p>
+      <label id="rename-field" hidden>Nuevo nombre <input name="name" required disabled></label>
+      <fieldset id="candidates" hidden>
+        <legend>Productos que podrían coincidir</legend>
+        <div id="candidate-list"></div>
+      </fieldset>
+      <p class="error" data-error role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" data-close autofocus>Cancelar</button>
+        <button id="decision-confirm" class="primary" type="submit" value="confirm"></button>
+        <button id="create-separate" type="submit" value="separate" hidden>Crear independiente</button>
+
+      </div>
+    </form>
+  </dialog>
+
+  <p id="notice" class="notice" role="status"></p>
+  <noscript>Activa JavaScript para utilizar GameStock.</noscript>
+
+  <template id="product-template">
+    <li>
+      <article class="product">
+        <div class="card-top">
+          <div>
+            <h3></h3>
+            <p class="classification"></p>
+          </div>
+          <details class="options">
+            <summary>⋯</summary>
+            <div class="options-panel">
+              <button type="button" data-action="rename">Editar nombre</button>
+              <button type="button" data-action="delete">Eliminar</button>
+            </div>
+          </details>
+        </div>
+        <p class="edition" hidden></p>
+        <div class="counter">
+          <button type="button" data-action="decrement">−</button>
+          <input class="quantity" inputmode="numeric">
+          <button type="button" data-action="increment">+</button>
+        </div>
+      </article>
+    </li>
+  </template>
+</body>
+</html>
