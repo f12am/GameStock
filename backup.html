@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Respaldo de GameStock</title>
+  <style>
+    :root { color-scheme: dark; font: 17px/1.5 system-ui, sans-serif; background: #101318; color: #f5f6fa; }
+    body { margin: 0; }
+    main { max-width: 38rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin: 0; font-size: 1.85rem; line-height: 1.2; }
+    p { margin: .7rem 0; color: #c9cfdf; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; margin: 1.25rem 0; }
+    dl div { background: #1c212a; border: 1px solid #454e65; border-radius: .75rem; padding: .8rem; }
+    dd { font-size: 1.65rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+    a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .85rem; border: 1px solid #7986a6; border-radius: .65rem; color: inherit; }
+    #download { background: #4548ba; font-weight: 700; }
+    a:focus-visible { outline: 3px solid #b9bcff; outline-offset: 4px; }
+    #status[data-warning] { color: #ffd89d; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Respaldo de GameStock</h1>
+    <p>Abre esta página en el mismo navegador y perfil donde registraste el inventario.</p>
+    <dl>
+      <div><dt>Productos distintos</dt><dd id="products">—</dd></div>
+      <div><dt>Unidades contabilizadas</dt><dd id="units">—</dd></div>
+    </dl>
+    <p id="status" role="status">Leyendo el inventario del navegador…</p>
+    <div class="actions" id="actions" hidden>
+      <a id="download" download>Descargar respaldo JSON</a>
+      <a id="preview" target="_blank" rel="noopener">Abrir JSON</a>
+    </div>
+    <p id="help" hidden>Si Brave abre el JSON en vez de descargarlo, usa Compartir y elige Guardar en Archivos.</p>
+    <noscript><p>Activa JavaScript para leer el respaldo en este navegador.</p></noscript>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+
+      const inventoryKey = 'gamestock.inventory.v2';
+      const legacyKey = 'gamestock.inventory.v1';
+      const preferencesKey = 'gamestock.preferences.v1';
+      const keys = [inventoryKey, legacyKey, preferencesKey];
+      const products = document.getElementById('products');
+      const units = document.getElementById('units');
+      const status = document.getElementById('status');
+      const actions = document.getElementById('actions');
+      const download = document.getElementById('download');
+      const preview = document.getElementById('preview');
+      const help = document.getElementById('help');
+      const number = new Intl.NumberFormat('es-PE');
+      let lastSnapshot;
+      let objectUrl;
+
+      function totals(items) {
+        if (!Array.isArray(items)) throw new Error('Inventario inválido');
+
+        let quantity = 0;
+        for (const item of items) {
+          if (!item || !Number.isSafeInteger(item.quantity) || item.quantity < 0) {
+            throw new Error('Cantidad inválida');
+          }
+          quantity += item.quantity;
+          if (!Number.isSafeInteger(quantity)) throw new Error('Total inválido');
+        }
+        return { products: items.length, units: quantity };
+      }
+
+      function inspectSnapshot(snapshot) {
+        const warnings = [];
+        let activeTotals = null;
+        try {
+          if (snapshot[inventoryKey] !== null) {
+            const state = JSON.parse(snapshot[inventoryKey]);
+            if (!state || state.version !== 2) throw new Error('Versión desconocida');
+            activeTotals = totals(state.products);
+            if (!Array.isArray(state.trash) ||
+                (state.resetBackup !== null && !Array.isArray(state.resetBackup))) {
+              warnings.push('La estructura de la papelera o del respaldo del reinicio es inesperada.');
+            }
+          } else {
+            activeTotals = totals(JSON.parse(snapshot[legacyKey]));
+            warnings.push('Se encontró un inventario v1. Se guarda con sus datos originales.');
+          }
+        } catch {
+          warnings.push('No se pudieron verificar los totales. El archivo conserva el valor original para su revisión.');
+        }
+
+        if (snapshot[preferencesKey] !== null) {
+          try {
+            const preferences = JSON.parse(snapshot[preferencesKey]);
+            if (!preferences || !['dark', 'light'].includes(preferences.theme)) {
+              throw new Error('Preferencias inválidas');
+            }
+          } catch {
+            warnings.push('Las preferencias tienen un formato inesperado y se conservan tal como están.');
+          }
+        }
+        return { activeTotals, warnings };
+      }
+
+      function showStatus(message, warning) {
+        status.textContent = message;
+        if (warning) status.setAttribute('data-warning', '');
+        else status.removeAttribute('data-warning');
+      }
+
+      function setFileUrl(nextUrl) {
+        const previous = objectUrl;
+        objectUrl = nextUrl;
+        if (previous) {
+          // Da tiempo al navegador para iniciar una descarga en curso.
+          setTimeout(() => URL.revokeObjectURL(previous), 60000);
+        }
+        if (nextUrl) {
+          download.href = nextUrl;
+          preview.href = nextUrl;
+        } else {
+          download.removeAttribute('href');
+          preview.removeAttribute('href');
+        }
+        actions.hidden = help.hidden = !nextUrl;
+      }
+
+      function showUnavailable(message) {
+        lastSnapshot = undefined;
+        products.textContent = units.textContent = '—';
+        setFileUrl(undefined);
+        showStatus(message, true);
+        return false;
+      }
+
+      function refresh() {
+        const snapshot = {};
+        try {
+          for (const key of keys) snapshot[key] = window.localStorage.getItem(key);
+        } catch {
+          return showUnavailable('Brave no permitió leer el almacenamiento de esta página.');
+        }
+
+        if (snapshot[inventoryKey] === null && snapshot[legacyKey] === null) {
+          return showUnavailable('No se encontró el inventario en este navegador. Abre el enlace en el mismo perfil y sitio donde hiciste el conteo.');
+        }
+        if (lastSnapshot && keys.every(key => lastSnapshot[key] === snapshot[key])) return true;
+
+        try {
+          const { activeTotals, warnings } = inspectSnapshot(snapshot);
+          const exportedAt = new Date().toISOString();
+          // Guardar las cadenas originales permite conservar incluso un valor que no sea JSON válido.
+          const backup = {
+            format: 'gamestock-backup',
+            version: 1,
+            exportedAt,
+            origin: window.location.origin,
+            totals: activeTotals,
+            localStorage: snapshot
+          };
+          const json = JSON.stringify(backup, null, 2) + '\n';
+          const verified = JSON.parse(json);
+          if (!keys.every(key => verified.localStorage[key] === snapshot[key]) ||
+              JSON.stringify(verified.totals) !== JSON.stringify(activeTotals)) {
+            throw new Error('El respaldo no coincide con los datos leídos');
+          }
+
+          download.download = 'gamestock-respaldo-' + exportedAt.replace(/[:.]/g, '-') + '.json';
+          setFileUrl(URL.createObjectURL(new Blob([json], { type: 'application/json' })));
+          lastSnapshot = snapshot;
+          products.textContent = activeTotals ? number.format(activeTotals.products) : '—';
+          units.textContent = activeTotals ? number.format(activeTotals.units) : '—';
+          showStatus(warnings.length ? warnings.join(' ') : 'Respaldo JSON validado y listo para descargar.', warnings.length > 0);
+          return true;
+        } catch {
+          return showUnavailable('No se pudo generar un archivo JSON verificable.');
+        }
+      }
+
+      for (const link of [download, preview]) {
+        // La navegación nativa se ejecuta dentro del toque del usuario, también en iPad.
+        link.addEventListener('click', event => {
+          if (!refresh()) event.preventDefault();
+        });
+      }
+      window.addEventListener('pageshow', refresh);
+      window.addEventListener('storage', event => {
+        if (event.key === null || keys.includes(event.key)) refresh();
+      });
+      refresh();
+    })();
+  </script>
+</body>
+</html>
