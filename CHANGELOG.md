@@ -2,6 +2,11 @@
 
 El proyecto utiliza versionado semántico.
 
+## [1.1.0] — En desarrollo
+
+- Exportación XLSX del inventario activo con una hoja Inventario, stock numérico, filtros, encabezado inmovilizado y total de unidades.
+- Descarga local y alternativa mediante la hoja para compartir cuando el navegador admite archivos XLSX.
+
 ## [1.0.0] — Candidata a primera publicación estable
 
 ### Añadido

@@ -79,6 +79,7 @@ Estructura propuesta:
 ```text
 GameStock/
 ├── index.html
+├── backup.html
 ├── AGENTS.md
 ├── README.md
 ├── CHANGELOG.md
@@ -91,11 +92,13 @@ GameStock/
 ├── js/
 │   ├── app.js
 │   ├── config.js
+│   ├── export.js
 │   ├── products.js
 │   ├── inventory-state.js
 │   ├── validators.js
 │   ├── storage.js
-│   └── ui.js
+│   ├── ui.js
+│   └── zip.js
 └── tests/
     └── test-cases.md
 ```
@@ -192,6 +195,8 @@ RF21. Mostrar la papelera desde el encabezado, con atributos, cantidad original 
 RF22. Conservar los registros eliminados durante siete días y limpiar los vencidos al iniciar o abrir la papelera.
 
 RF23. Ofrecer variantes únicamente al registrar consolas, con opciones por plataforma, una opción sin variante y otra personalizada.
+
+RF24. Exportar el inventario activo completo a una hoja XLSX llamada Inventario. Incluir cantidades cero y el total, excluir la papelera y ordenar por descripción. La exportación lee el estado persistido y no escribe ni migra datos.
 
 ## 9. Reglas de negocio
 
@@ -417,7 +422,7 @@ No implementar:
 - Precios.
 - Proveedores.
 - Escaneo de códigos de barras.
-- Exportación de archivos.
+- Importación de archivos y exportaciones distintas de la hoja XLSX de inventario activo.
 - Funcionamiento offline garantizado.
 - Integraciones con servicios externos.
 
@@ -451,4 +456,4 @@ No avanzar al siguiente bloque sin aprobación del propietario.
 
 ## 18. Alcance autorizado
 
-Los Bloques 01 a 04 están autorizados hasta la preparación. v1.0.0 se prepara como sitio estático con rutas relativas bajo `/GameStock/`, con `main` y la raíz como origen previsto de GitHub Pages y HTTPS obligatorio. Live Server basta para ejecutar el proyecto localmente. El servidor Node.js incluido es opcional. Los commits, la integración, las etiquetas, el push y la activación de Pages requieren autorización explícita. Cualquier hallazgo de información sensible detiene la publicación. La auditoría no reescribe el historial. El roadmap v1.1.0 se documenta en README.md y queda fuera del alcance de v1.0.0.
+Los Bloques 01 a 04 están autorizados hasta la preparación. v1.0.0 se prepara como sitio estático con rutas relativas bajo `/GameStock/`, con `main` y la raíz como origen previsto de GitHub Pages y HTTPS obligatorio. Live Server basta para ejecutar el proyecto localmente. El servidor Node.js incluido es opcional. Los commits, la integración, las etiquetas, el push y la activación de Pages requieren autorización explícita. Cualquier hallazgo de información sensible detiene la publicación. La auditoría no reescribe el historial. v1.1.0 añade únicamente la exportación XLSX mediante Open XML en JavaScript nativo. El despliegue previsto conserva el origen https://f12am.github.io/GameStock/ y backup.html. La integración en producción y la etiqueta v1.1.0 requieren autorización expresa.

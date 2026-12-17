@@ -1,8 +1,8 @@
-# GameStock v1.0.0
+# GameStock
 
 GameStock facilita el conteo físico de videojuegos, consolas, mandos y accesorios. Permite registrar productos, ajustar cantidades, buscar, revisar posibles duplicados y consultar los totales del inventario. Los resultados se trasladan manualmente al sistema oficial.
 
-Primera versión estable candidata a publicación. Usa HTML5, CSS3, JavaScript sin frameworks, ES Modules y LocalStorage. GitHub Pages sirve los archivos estáticos.
+La versión en producción es v1.0.0. v1.1.0 incorpora la exportación a Excel y está en desarrollo. Usa HTML5, CSS3, JavaScript sin frameworks, ES Modules y LocalStorage. GitHub Pages sirve los archivos estáticos.
 
 ## Ejecutar con Live Server de VS Code
 
@@ -19,6 +19,17 @@ La aplicación funciona con archivos estáticos y ES Modules. Node.js es opciona
 - Al eliminar un producto, se mueve a **Eliminados recientemente**. Accede desde el icono de papelera del encabezado. Puedes restaurar la cantidad original, confirmar la acumulación si ya existe la misma identidad, borrar permanentemente o vaciar la papelera. Los registros vencen a los siete días y se limpian al iniciar o abrir la papelera.
 - **Reiniciar conteo** conserva la papelera, el tema y un respaldo del inventario activo. **Deshacer** está disponible después de recargar. El respaldo se consume al restaurarlo o se invalida con la siguiente modificación válida del inventario activo. Buscar, alternar el tema y navegar conservan el respaldo.
 
+## Exportar el inventario a Excel
+
+Pulsa **Exportar a Excel** detrás de un inventario con al menos un producto. Recibirás un archivo con el nombre `GameStock_AAAA-MM-DD.xlsx`, fechado según el dispositivo, y una única hoja **Inventario**. Incluye todo el inventario activo ordenado por descripción, incluso con una búsqueda aplicada. Conserva los productos con stock cero y suma el stock en la fila **TOTAL**.
+
+El archivo contiene CÓD, CÓDIGO, CLASE, DESCRIPCIÓN, MARCA, COLOR, U. MED., STOCK ACTUAL, COSTO COMPRA y CAPITAL. Las cantidades son números, las descripciones son texto literal y las celdas sin datos quedan vacías. El encabezado tiene filtros y permanece fijo.
+
+La exportación lee el estado confirmado por GameStock. Genera SpreadsheetML y lo empaqueta en un ZIP sin compresión mediante JavaScript nativo. El formato permite controlar el tipo de cada celda, los estilos, los filtros y la fila inmovilizada sin usar una biblioteca externa. El total admite hasta 15 dígitos para mantener la precisión de Excel.
+
+Si el navegador admite compartir archivos XLSX, aparece **Guardar Excel en Archivos** después de preparar la descarga. Elige **Guardar en Archivos** en la hoja del dispositivo. El soporte depende de la versión del navegador y del sistema. La operación en Brave para iPad está pendiente de validación física.
+
+Para probar, ejecuta Live Server en un puerto aislado, registra productos ficticios, deja un filtro activo y exporta. Comprueba el total, las filas, los tipos de las celdas y que el inventario sigue disponible después de recargar.
 ## Datos y pruebas
 
 El inventario, la papelera y el respaldo se guardan juntos en LocalStorage. La primera carga migra los datos anteriores del mismo origen, conserva sus atributos y asigna una variante nula cuando faltaba. La clave anterior se retira después de verificar la escritura nueva. El tema tiene su propia clave.
@@ -29,57 +40,16 @@ El sitio de GitHub Pages es público y la aplicación guarda el inventario en el
 
 Para probar el borrado o reinicio usa datos ficticios en un perfil de prueba o en otro puerto de Live Server. Consulta `tests/test-cases.md` para los casos de aceptación.
 
-## Publicar en GitHub Pages
+## Producción y desarrollo
 
-Realiza estos pasos después de aprobar la revisión de privacidad de los metadatos Git y autorizar la publicación. GitHub Pages con GitHub Free requiere que el repositorio sea público. Confirma la visibilidad y el plan antes de publicar. [Disponibilidad de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+El sitio en producción se aloja en https://f12am.github.io/GameStock/. Abre el mismo perfil de navegador y origen para conservar el acceso al inventario existente. La página `backup.html` del mismo sitio permite guardar un respaldo JSON antes de actualizar.
 
-1. Publica el commit aprobado en `main` y la etiqueta `v1.0.0`.
-2. En el repositorio de GitHub, abre **Settings → Pages**. Selecciona **Deploy from a branch**, rama **main** y carpeta **/(root)**. Pulsa **Save**.
-3. Cuando termine el despliegue, activa o confirma **Enforce HTTPS** y abre **Visit site**. Con el dominio predeterminado, la URL prevista es `https://fabricioarr08-prog.github.io/GameStock/`.
-4. Prueba esa URL con datos ficticios en un perfil aislado. Comprueba el certificado y la redirección desde HTTP, la carga de los módulos, el registro, la recarga, la papelera y el reinicio con recuperación. El inventario de producción empieza en ese origen.
-
-[Configurar el origen de publicación](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Forzar HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https)
-
-### Ramas y versión
-
-`main` contiene la versión estable que sirve Pages. `develop` se utiliza para futuras versiones. La integración de `v1.0.0` se propone como avance rápido. Antes de ejecutarla, vuelve a comprobar el remoto, la ausencia de `develop` y de la etiqueta, y que el historial aprobado coincide con `origin/main`.
-
-```powershell
-Set-Location D:\GameStock
-git fetch origin --tags
-git status --short --branch
-git branch --all
-git tag --list v1.0.0
-git rev-list --left-right --count HEAD...origin/main
-```
-
-Si `main` sigue en `0  0` respecto de `origin/main`, `develop` y `v1.0.0` aún no existen, y ya se resolvió la revisión y existe autorización:
-
-```powershell
-git switch -c develop
-git add -- .gitignore .nojekyll AGENTS.md CHANGELOG.md README.md index.html css/styles.css js tests/test-cases.md tools/serve.mjs
-git diff --cached --check
-git commit -m "release: GameStock v1.0.0"
-git switch main
-git merge --ff-only develop
-git tag -a v1.0.0 -m "GameStock v1.0.0"
-git push --atomic origin main develop refs/tags/v1.0.0
-git branch --set-upstream-to=origin/develop develop
-```
-
-Detén la secuencia si un comando falla o si el remoto cambió. Un correo `noreply` configurado para commits futuros no cambia los metadatos de los commits existentes. [Configurar el correo de Git](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)
-
-## Roadmap v1.1.0 — Cloud & Security
-
-- Autenticación privada con Supabase Authentication y registro público deshabilitado.
-- PostgreSQL con Row Level Security, guardado remoto y recuperación entre dispositivos.
-- Indicadores de sincronización y prevención de conflictos.
-- Evaluación del cifrado local y de un dominio personalizado.
-
+Trabaja en `develop` o en una rama aislada. Con aprobación del propietario, integra la versión en `main` de `f12am/GameStock` y conserva el origen actual de Pages y su configuración `main` / `/(root)` con HTTPS.
 ## Estructura
 
 - `index.html` y `css/styles.css` contienen la interfaz. `.nojekyll` indica a GitHub Pages que sirva los archivos estáticos sin procesarlos con Jekyll.
 - `js/app.js` coordina las acciones. `js/ui.js` gestiona la presentación.
+- `js/export.js` genera la hoja de inventario y `js/zip.js` empaqueta el archivo XLSX.
 - `js/products.js` contiene el modelo de producto, el conteo y la búsqueda. `js/inventory-state.js` gestiona las transiciones de papelera y reinicio.
 - `js/config.js` centraliza listas, reglas y claves. `js/validators.js` aplica la cadena de duplicados. `js/storage.js` valida, migra y persiste los datos.
 - `tools/serve.mjs` es un servidor local opcional. `tests/test-cases.md` documenta la aceptación y `CHANGELOG.md` registra las versiones.

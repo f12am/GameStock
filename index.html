@@ -31,7 +31,14 @@
         <h1>Inventario</h1>
         <p id="save-status" class="save-status" role="status">Leyendo almacenamiento local…</p>
       </div>
-      <button class="primary" id="open-registration" type="button" disabled>+ Registrar producto</button>
+      <div class="inventory-actions">
+        <button id="export-excel" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
+          Exportar a Excel
+        </button>
+        <button class="primary" id="open-registration" type="button" disabled>+ Registrar producto</button>
+        <button id="share-excel" type="button" hidden>Guardar Excel en Archivos</button>
+      </div>
     </div>
 
     <div id="reset-recovery" class="reset-recovery" hidden>

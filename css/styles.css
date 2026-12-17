@@ -243,3 +243,26 @@ fieldset { min-width: 0; margin: 0; border: 1px solid var(--border); border-radi
 .trash-list p, .candidate span { min-width: 0; overflow-wrap: anywhere; }
 .trash-list p, #trash-retention, #trash-count { color: var(--muted); }
 .trash-list [data-action="discard"] { color: var(--danger); }
+
+.inventory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+#export-excel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+
+#export-excel svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

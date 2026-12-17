@@ -1,4 +1,5 @@
 import { CUSTOM_VARIANT, DEFAULT_THEME } from './config.js';
+import { createInventoryExcel, downloadExcel } from './export.js';
 import {
   changeQuantity, findProduct, registerProduct, renameProduct,
 } from './products.js';
@@ -36,6 +37,7 @@ function refreshInventory() {
 function renderState() {
   renderInventory(inventory.value.products, inventoryReadable);
   elements['open-trash'].disabled = !inventoryInitialized;
+  exportButton.disabled = !inventoryInitialized;
   elements['reset-recovery'].hidden = !inventory.value.resetBackup;
   elements['undo-reset'].disabled = !inventoryReadable;
   if (elements.trash.open) renderTrash(inventory.value.trash, inventoryReadable);
@@ -99,6 +101,36 @@ refreshPreferences();
 
 elements.search.addEventListener('input', () => renderInventory(inventory.value.products, inventoryReadable));
 elements['open-registration'].addEventListener('click', openRegistration);
+
+const exportButton = document.getElementById('export-excel');
+const shareButton = document.getElementById('share-excel');
+
+function buildExcel() {
+  // Lee el inventario completo confirmado, incluso si hay una búsqueda activa.
+  return createInventoryExcel(inventoryRepository.load().value.products);
+}
+
+exportButton.addEventListener('click', () => {
+  try {
+    const spreadsheet = buildExcel();
+    if (typeof File === 'function' && typeof navigator.canShare === 'function') {
+      const files = [new File([spreadsheet.blob], spreadsheet.filename, { type: spreadsheet.blob.type })];
+      shareButton.hidden = !navigator.canShare({ files });
+    }
+    downloadExcel(spreadsheet);
+  } catch (error) {
+    showNotice(error.message || 'No se pudo generar el archivo de Excel.');
+  }
+});
+
+shareButton.addEventListener('click', async () => {
+  try {
+    const { blob, filename } = buildExcel();
+    await navigator.share({ files: [new File([blob], filename, { type: blob.type })] });
+  } catch (error) {
+    if (error.name !== 'AbortError') showNotice(error.message || 'No se pudo compartir el archivo de Excel.');
+  }
+});
 
 registrationForm.addEventListener('submit', async event => {
   event.preventDefault();

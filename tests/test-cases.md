@@ -88,3 +88,15 @@ En pruebas de módulos se verificaron las equivalencias en ambos sentidos, las c
 | Accesibilidad y adaptación | Simulación en Edge a 375, 390, 768, 820, 1024 y 1440 px, con alturas de 390 y 900 px. Se midieron controles táctiles, ausencia de desbordamiento para variantes y nombres largos, contraste de campos y texto en ambos temas y devolución del foco tras Escape. |
 | Archivos e historial local | La búsqueda de patrones y revisión de archivos no encontró credenciales, inventario real ni información confidencial en el contenido o mensajes del historial accesible localmente. Se identificó un correo de proveedor personal en los metadatos del commit histórico. La publicación queda detenida hasta que el propietario resuelva ese hallazgo. |
 | Validaciones posteriores | Pendientes el despliegue real, el certificado y la redirección HTTPS de Pages, los dispositivos físicos y otros motores de navegador. |
+
+## v1.1.0 — Exportación a Excel
+
+| Caso | Resultado comprobado |
+| --- | --- |
+| XLSX, tipos y presentación | Se abrió el ZIP con un lector independiente y se analizaron los XML. Una hoja Inventario, diez encabezados en orden exacto, anchos, filtro, encabezado fijo, blancos, stock numérico y fila TOTAL diferenciada. |
+| Datos ficticios y búsqueda activa | Con cinco productos y búsqueda que muestra uno, el XLSX incluye los cinco, conserva dos filas con stock cero y excluye el registro de la papelera. Los valores suman 1079. |
+| Descripciones | Orden alfabético, variante y plataforma sin repetir, color en el nombre, edición con y sin nombre, texto largo, acentos, emoji y caracteres XML. |
+| Texto con apariencia de fórmula | El valor que empieza por =HYPERLINK se leyó como texto literal; la hoja carece de celdas de fórmula. |
+| Lectura y persistencia | La aplicación de v1.0.0 y v1.1.0 se cargaron con el mismo almacenamiento simulado y datos ficticios. Se comparó la lista completa de pares clave y valor antes y después de abrir, descargar dos veces, invocar Compartir y recargar. Cero escrituras y valores idénticos, incluida una entrada histórica, la papelera, las preferencias y una clave ajena. |
+| Reinicio y errores | Se conservó byte por byte el respaldo de un reinicio con inventario activo vacío. El botón informó del inventario vacío y de un almacenamiento inválido sin generar descargas ni escribir. Los módulos existentes pasaron comprobaciones de conteo, búsqueda, duplicados, papelera y deshacer reinicio. |
+| Dispositivo | Descarga y Compartir se simularon en Node. Pendiente verificar la descarga y Guardar en Archivos en Brave para iPad físico y abrir el ejemplo en Microsoft Excel. |
